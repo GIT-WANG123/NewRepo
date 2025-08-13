@@ -1,0 +1,75 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <title>Ajax聊天室</title>
+
+    <script src="https://code.jquery.com/jquery-1.12.4.min.js" integrity="sha256-ZosEbRLbNQzLpnKIkEdrPv7lOy9C27hHQ+Xp8a4MxAQ=" crossorigin="anonymous"></script>
+</head>
+<body>
+    <div id="login">
+        <h2>欢迎进入聊天室</h2>
+        <input type="text" id="username" placeholder="输入昵称">
+        <button onclick="enterChat()">进入</button>
+    </div>
+    <div id="chatroom" style="display:none;">
+        <div id="messages" style="height:300px;overflow-y:scroll;"></div>
+        <input type="text" id="message" placeholder="输入消息">
+        <button onclick="sendMessage()">发送</button>
+    </div>
+
+    <script>
+        let currentUser = "";
+
+        // 进入聊天室
+        function enterChat() {
+            currentUser = $("#username").val();
+            $("#login").hide();
+            $("#chatroom").show();
+            setInterval(fetchMessages, 1000); // 每秒轮询新消息
+        }
+
+        // 发送消息
+        function sendMessage() {
+            const msg = $("#message").val();
+            $.post("/send", { user: currentUser, text: msg }, () => {
+                $("#message").val("");
+            });
+        }
+
+        // 获取新消息
+        function fetchMessages() {
+            $.get("/messages", (data) => {
+                $("#messages").empty();
+                data.forEach(msg => {
+                    $("#messages").append(`<p><b>${msg.user}:</b> ${msg.text}</p>`);
+                });
+            });
+        }
+        const express = require("express");
+        const app = express();
+        const bodyParser = require("body-parser");
+
+        app.use(bodyParser.json());
+        app.use(express.static("public")); // 前端静态文件
+
+        let messages = []; // 存储聊天消息
+
+        // 发送消息接口
+        app.post("/send", (req, res) => {
+            const { user, text } = req.body;
+            messages.push({ user, text });
+            res.sendStatus(200);
+        });
+
+        // 获取消息接口
+        app.get("/messages", (req, res) => {
+            res.json(messages);
+        });
+
+        app.listen(3000, () => {
+            console.log("Server running on http://localhost:3000");
+        });
+    </script>
+   
+</body>
+</html>
